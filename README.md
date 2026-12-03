@@ -1,7 +1,6 @@
 # upBeat® Visual Report Benchmark
 
-Innodata AI Hackathon 2026, **Track 2: Visual Task Factory** · Team upBeat AI
-(Sashank Bhogu, team leader; Sai Sreekar Sesham; Sakshi Sisodiya)
+Innodata AI Hackathon 2026, **Track 2: Visual Task Factory** · 
 
 A seeded factory that draws synthetic ambulatory ECG report pages, asks a question
 that can only be answered from the page, computes the reference answer in Go before
