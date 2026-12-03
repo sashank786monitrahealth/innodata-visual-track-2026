@@ -9,8 +9,10 @@ import (
 	"flag"
 	"fmt"
 	"os"
+	"os/signal"
 	"path/filepath"
 	"strings"
+	"syscall"
 	"time"
 
 	"upbeat-visual-task-factory/internal/eval"
@@ -21,7 +23,7 @@ import (
 
 const usage = `usage:
   factory generate -out DIR [-seed N] [-pairs N] [-families a,b] [-difficulty standard|hard]
-  factory eval     -out DIR [-mode mock|live] [-in BATCH_DIR | generation flags]
+  factory eval     -out DIR [-mode mock|live] [-answer-mode free|restricted] [-in BATCH_DIR | generation flags]
   factory harbor   -out DIR [generation flags]`
 
 func main() {
@@ -45,6 +47,7 @@ func run(args []string) error {
 	in := fs.String("in", "", "eval: batch directory written by generate")
 	mode := fs.String("mode", "mock", "eval: mock or live")
 	concurrency := fs.Int("concurrency", 4, "eval: parallel requests")
+	answerMode := fs.String("answer-mode", "free", "eval -mode live: free or restricted (reply constrained to A-D)")
 	timeout := fs.Duration("timeout", 90*time.Second, "eval: per-request timeout")
 	if err := fs.Parse(args[1:]); err != nil {
 		return err
@@ -81,6 +84,13 @@ func run(args []string) error {
 		fmt.Printf("wrote %d Harbor task directories to %s\n", len(b.Cases), *out)
 		return nil
 	case "eval":
+		am, err := eval.ParseAnswerMode(*answerMode)
+		if err != nil {
+			return err
+		}
+		if am == eval.ModeRestricted && *mode != "live" {
+			return errors.New("-answer-mode restricted applies to -mode live only")
+		}
 		if *in != "" {
 			var err error
 			if settings, err = readSettings(*in); err != nil {
@@ -102,13 +112,26 @@ func run(args []string) error {
 		case "mock":
 			evaluators = []eval.Evaluator{eval.NewMockOracle(b), eval.NewMockSticky(b)}
 		case "live":
-			if evaluators, err = eval.NewVertexEvaluators(ctx, eval.ConfigFromEnv()); err != nil {
+			cfg := eval.ConfigFromEnv()
+			cfg.Mode = am
+			if evaluators, err = eval.NewVertexEvaluators(ctx, cfg); err != nil {
 				return fmt.Errorf("live mode: %w", err)
 			}
 		default:
 			return fmt.Errorf("unknown mode %q", *mode)
 		}
-		rep := eval.Run(ctx, b, evaluators, eval.Options{Concurrency: *concurrency, Timeout: *timeout})
+		runCtx, stop := signal.NotifyContext(ctx, os.Interrupt, syscall.SIGTERM)
+		defer stop()
+		// After the first Ctrl+C restore the default, so a second one kills.
+		context.AfterFunc(runCtx, stop)
+		fmt.Fprintf(os.Stderr, "running %d requests; Ctrl+C stops and saves what has finished\n", len(b.Cases)*len(evaluators))
+		rep := eval.Run(runCtx, b, evaluators, eval.Options{Concurrency: *concurrency, Timeout: *timeout, AnswerMode: am,
+			Progress: func(done, total, failed int) {
+				fmt.Fprintf(os.Stderr, "\r%d/%d done, %d provider error(s) ", done, total, failed)
+				if done == total {
+					fmt.Fprintln(os.Stderr)
+				}
+			}})
 		if err := writeBatch(b, filepath.Join(*out, "batch")); err != nil {
 			return err
 		}
@@ -116,14 +139,17 @@ func run(args []string) error {
 		if err != nil {
 			return err
 		}
-		if err := os.WriteFile(filepath.Join(*out, "results_"+string(rep.Source)+".json"), data, 0o644); err != nil {
+		if err := os.WriteFile(filepath.Join(*out, "results_"+rep.FileTag()+".json"), data, 0o644); err != nil {
 			return err
 		}
 		md := rep.Markdown()
-		if err := os.WriteFile(filepath.Join(*out, "summary_"+string(rep.Source)+".md"), []byte(md), 0o644); err != nil {
+		if err := os.WriteFile(filepath.Join(*out, "summary_"+rep.FileTag()+".md"), []byte(md), 0o644); err != nil {
 			return err
 		}
 		fmt.Print(md)
+		if rep.NotRun > 0 {
+			return fmt.Errorf("run stopped early: %d of %d requests not run; partial results saved in %s", rep.NotRun, rep.Requests, *out)
+		}
 		if rep.HasProviderErrors() {
 			return errors.New("run finished with provider errors; see the summary")
 		}

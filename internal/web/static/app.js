@@ -30,7 +30,8 @@ function verdict(model, pairId) {
 
 function answerCell(model, taskId) {
   const r = model.records.find((x) => x.task_id === taskId);
-  const shown = r.status === "provider_error" ? r.error : r.choice || `"${r.raw_response}"`;
+  const raw = r.raw_response.length > 300 ? r.raw_response.slice(0, 300) + "…" : r.raw_response;
+  const shown = r.status === "provider_error" ? r.error : r.choice || `"${raw}"`;
   return el("span", { class: r.status === "correct" ? "pass" : "failv" }, `${shown} · ${r.status.replace("_", " ")}`);
 }
 
@@ -60,6 +61,7 @@ function renderReport(data) {
   }
   $("results").replaceChildren(
     el("p", { class: `banner ${r.source}` }, r.notice),
+    r.answer_mode ? el("p", {}, `Answer mode: ${r.answer_mode}`) : el("p", { class: "muted" }, "Answer format applies to live runs only."),
     table(["Model", "Scope", "Case accuracy", "Paired accuracy", "Invalid", "Provider errors"], rows),
     el("p", {}, el("a", { href: data.download_json }, "Download run (JSON)"), " · ", el("a", { href: data.download_markdown }, "Download summary (Markdown)")));
 }
@@ -68,7 +70,7 @@ $("controls").addEventListener("submit", async (e) => {
   e.preventDefault();
   const action = e.submitter ? e.submitter.dataset.action : "generate";
   const f = new FormData(e.target);
-  const body = { family: f.get("family"), seed: Number(f.get("seed")), pairs: Number(f.get("pairs")), difficulty: f.get("difficulty") };
+  const body = { family: f.get("family"), seed: Number(f.get("seed")), pairs: Number(f.get("pairs")), difficulty: f.get("difficulty"), answer_mode: f.get("answer_mode") };
   const buttons = [...e.target.querySelectorAll("button")];
   const before = buttons.map((b) => b.disabled);
   buttons.forEach((b) => (b.disabled = true));

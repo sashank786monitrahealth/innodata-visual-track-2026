@@ -2,7 +2,7 @@
 
 **MOCK RESULTS: scripted scorer fixtures built from the answer key. These are NOT model results.**
 
-- Created: 2026-12-03T10:51:30Z
+- Created: 2026-12-03T16:30:04Z
 - Seed 42, 1 pair(s) per family, difficulty standard, families window_strip, trend_alignment, date_disambiguation
 
 | Model | Scope | Case accuracy | Paired accuracy | Wrong | Invalid | Provider errors | Failed pairs repeating a choice |

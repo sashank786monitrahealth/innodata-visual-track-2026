@@ -121,7 +121,7 @@ func (c *capture) GenerateContent(_ context.Context, r *model.LLMRequest, _ bool
 func TestADKRequestHoldsOnlyImageAndQuestion(t *testing.T) {
 	b := batch(t, 1)
 	c := &capture{}
-	ev, err := NewADKEvaluator("capture", c)
+	ev, err := NewADKEvaluator("capture", c, ModeFree)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -171,7 +171,7 @@ func TestVertexWireFormat(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	ev, err := NewADKEvaluator("model-under-test", llm)
+	ev, err := NewADKEvaluator("model-under-test", llm, ModeFree)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -206,5 +206,100 @@ func TestVertexWireFormat(t *testing.T) {
 	_, err = ev.Answer(context.Background(), k.Input())
 	if _, st := Grade("", err, k.Expected); err == nil || st != ProviderError {
 		t.Fatalf("HTTP 403 must be a provider error, got %v", err)
+	}
+}
+
+func TestRestrictedModeChangesOnlyTheOutputConstraint(t *testing.T) {
+	k := batch(t, 1).Cases[0]
+	wire := map[AnswerMode]map[string]any{}
+	for _, mode := range []AnswerMode{ModeFree, ModeRestricted} {
+		var body []byte
+		srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			body, _ = io.ReadAll(r.Body)
+			w.Header().Set("Content-Type", "application/json")
+			_, _ = w.Write([]byte(`{"candidates":[{"content":{"role":"model","parts":[{"text":"C"}]},"finishReason":"STOP"}]}`))
+		}))
+		llm, err := gemini.NewModel(context.Background(), "m", &genai.ClientConfig{
+			Backend: genai.BackendVertexAI, Project: "p", Location: "global",
+			HTTPClient: srv.Client(), HTTPOptions: genai.HTTPOptions{BaseURL: srv.URL},
+		})
+		if err != nil {
+			t.Fatal(err)
+		}
+		ev, err := NewADKEvaluator("m", llm, mode)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if _, err := ev.Answer(context.Background(), k.Input()); err != nil {
+			t.Fatal(err)
+		}
+		srv.Close()
+		var v map[string]any
+		if err := json.Unmarshal(body, &v); err != nil {
+			t.Fatal(err)
+		}
+		wire[mode] = v
+	}
+	same := func(key string) string { b, _ := json.Marshal(wire[ModeFree][key]); return string(b) }
+	other, _ := json.Marshal(wire[ModeRestricted]["contents"])
+	if same("contents") != string(other) {
+		t.Fatal("restricted mode changed the image or question")
+	}
+	free, _ := json.Marshal(wire[ModeFree]["generationConfig"])
+	got, _ := json.Marshal(wire[ModeRestricted]["generationConfig"])
+	if string(free) != "{}" {
+		t.Errorf("free mode must not constrain output: %s", free)
+	}
+	if want := `{"responseMimeType":"text/x.enum","responseSchema":{"enum":["A","B","C","D"],"type":"STRING"}}`; string(got) != want {
+		t.Errorf("generationConfig = %s", got)
+	}
+	if _, ok := wire[ModeRestricted]["systemInstruction"]; ok {
+		t.Error("restricted mode added a system instruction")
+	}
+}
+
+type blocking struct {
+	b      *factory.Batch
+	cancel context.CancelFunc
+	n      int
+}
+
+func (x *blocking) Name() string { return "blocking" }
+func (x *blocking) IsMock() bool { return false }
+func (x *blocking) Answer(ctx context.Context, in factory.ModelInput) (Response, error) {
+	x.n++
+	if x.n > 3 {
+		x.cancel()
+		<-ctx.Done()
+		return Response{}, ctx.Err()
+	}
+	return Response{Text: x.b.Find(in.TaskID).Expected}, nil
+}
+
+func TestStoppedRunKeepsFinishedResults(t *testing.T) {
+	b := batch(t, 1)
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+	var last, total int
+	r := Run(ctx, b, []Evaluator{&blocking{b: b, cancel: cancel}}, Options{Concurrency: 1,
+		Progress: func(d, n, _ int) { last, total = d, n }})
+	m := r.Models[0]
+	if r.Requests != 6 || r.NotRun != 3 || last != 3 || total != 6 {
+		t.Fatalf("requests %d not run %d progress %d/%d", r.Requests, r.NotRun, last, total)
+	}
+	if m.Cases != (Tally{Total: 3, Correct: 3}) || m.Pairs.Total != 1 || m.Pairs.Passed != 1 {
+		t.Fatalf("unfinished work was counted: %+v %+v", m.Cases, m.Pairs)
+	}
+	if !strings.HasPrefix(r.Notice, "INCOMPLETE") || r.FileTag() != "live_incomplete" {
+		t.Fatalf("not labelled incomplete: %q %s", r.Notice, r.FileTag())
+	}
+}
+
+func TestLongRepliesAreKept(t *testing.T) {
+	b := batch(t, 1)
+	long := strings.Repeat("reasoning ", 400) + "A"
+	r := Run(context.Background(), b, []Evaluator{scripted{"long", func(factory.ModelInput) (string, error) { return long, nil }}}, Options{})
+	if rec := r.Models[0].Records[0]; rec.Raw != long || rec.Status != Invalid {
+		t.Fatalf("reply truncated to %d or misgraded %s", len(rec.Raw), rec.Status)
 	}
 }

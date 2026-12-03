@@ -1,7 +1,9 @@
 {
-  "created_at": "2026-12-03T10:51:30.826320659Z",
+  "created_at": "2026-12-03T16:30:04.445189901Z",
   "source": "mock",
   "notice": "MOCK RESULTS: scripted scorer fixtures built from the answer key. These are NOT model results.",
+  "requests": 12,
+  "not_run": 0,
   "settings": {
     "seed": 42,
     "pairs_per_family": 1,

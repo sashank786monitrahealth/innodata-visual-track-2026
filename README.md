@@ -1,6 +1,7 @@
 # upBeat® Visual Report Benchmark
 
-Innodata AI Hackathon 2026, **Track 2: Visual Task Factory** · 
+Innodata AI Hackathon 2026, **Track 2: Visual Task Factory** · Team upBeat AI
+(Sashank Bhogu, team leader; Sai Sreekar Sesham; Sakshi Sisodiya)
 
 A seeded factory that draws synthetic ambulatory ECG report pages, asks a question
 that can only be answered from the page, computes the reference answer in Go before
@@ -23,7 +24,7 @@ Needs Go 1.26.10 or newer (an older Go with `GOTOOLCHAIN=auto` downloads it).
 The first build downloads Go modules.
 
 ```bash
-cd upbeat-visual-task-factory   # your clone of this repository
+cd innodata-visual-track-2026   # your clone of this repository
 go test ./...
 go run ./cmd/server          # open http://localhost:8080
 ```
@@ -42,6 +43,18 @@ The two mocks are scorer fixtures built from the answer key, **not models**:
 `MOCK-oracle` passes every pair; `MOCK-sticky` repeats its first choice after the
 image changes, so it scores 50% on cases and 0 pairs. Their output is labelled
 MOCK in the UI, file names and exports.
+
+## Quick start with Docker (no Go needed)
+
+```bash
+docker build -t upbeat-bench .
+docker run --rm -p 8080:8080 upbeat-bench        # open http://localhost:8080
+
+# command line inside the container, writing results to ./out
+mkdir -p out
+docker run --rm --user "$(id -u):$(id -g)" -v "$PWD/out:/out" \
+  --entrypoint /factory upbeat-bench eval -mode mock -seed 42 -pairs 5 -out /out/mock
+```
 
 ## Batch layout
 
@@ -71,6 +84,19 @@ Each command makes 120 model requests (30 pairs × 2 images × 2 models), which 
 billed. Start with `-pairs 1` (12 requests). The command exits non-zero if any
 request failed at the provider; the report is still written.
 
+### Answer modes
+
+`-answer-mode free` (default) leaves the reply unconstrained.
+`-answer-mode restricted` asks Gemini to reply with one of A–D through structured
+output. Images, questions and grading do not change.
+
+```bash
+go run ./cmd/factory eval -mode live -answer-mode restricted -seed 42 -pairs 1 -out out/restricted-smoke
+```
+
+In the browser, use **Live answer format**. The run prints progress; Ctrl+C saves
+what has finished to files marked `_incomplete`.
+
 Model IDs and locations change over time. If a call returns 404, check the current
 Vertex AI model list and set `MODEL_A`, `MODEL_B` or `VERTEX_LOCATION`.
 
@@ -97,6 +123,9 @@ gcloud services enable run.googleapis.com cloudbuild.googleapis.com \
 gcloud iam service-accounts create upbeat-bench --display-name="upBeat benchmark runtime"
 gcloud projects add-iam-policy-binding $PROJECT_ID \
   --member="serviceAccount:$SA" --role="roles/aiplatform.user"
+# Allow your own account to deploy a service that runs as it.
+gcloud iam service-accounts add-iam-policy-binding $SA \
+  --member="user:$(gcloud config get-value account)" --role="roles/iam.serviceAccountUser"
 
 gcloud run deploy $SERVICE --source . --project $PROJECT_ID --region $REGION \
   --service-account $SA --no-allow-unauthenticated \
@@ -163,8 +192,8 @@ accuracy. The agent under test needs a way to view the PNG.
 
 - [Technical explanation](docs/TECHNICAL.md)
 - [Demo script](docs/DEMO_SCRIPT.md)
-- [Model findings (pending live run)](docs/FINDINGS.md)
-- [Validation evidence](docs/VALIDATION.md)
+- [Model findings](docs/FINDINGS.md)
+- [Validation evidence](docs/VALIDATION.md) (`make mutation` repeats the mutation checks)
 - [Synthetic samples](samples/README.md)
 
 ```
@@ -175,4 +204,5 @@ internal/factory          batches, model input vs. answer key
 internal/eval             mocks, ADK/Vertex evaluator, grading, reports
 internal/web              Gin API and embedded browser demo
 internal/harbor           optional Harbor export
+scripts                   mutation checks
 ```

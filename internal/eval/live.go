@@ -24,6 +24,7 @@ type LiveConfig struct {
 	Project  string
 	Location string
 	Models   []string
+	Mode     AnswerMode // empty means free
 }
 
 // Default model IDs; override with MODEL_A and MODEL_B.
@@ -70,7 +71,7 @@ type ADKEvaluator struct {
 
 // NewADKEvaluator wraps any ADK model. The agent has no instruction, tools or
 // history, so the request holds only the image and the question.
-func NewADKEvaluator(name string, llm model.LLM) (*ADKEvaluator, error) {
+func NewADKEvaluator(name string, llm model.LLM, mode AnswerMode) (*ADKEvaluator, error) {
 	a, err := llmagent.New(llmagent.Config{
 		Name:                     "visual_eval",
 		Model:                    llm,
@@ -81,9 +82,13 @@ func NewADKEvaluator(name string, llm model.LLM) (*ADKEvaluator, error) {
 			// ADK adds an "You are an agent" identity instruction to every root
 			// agent. Strip it, and any tools, so nothing is added to the request.
 			func(_ agent.Context, req *model.LLMRequest) (*model.LLMResponse, error) {
-				if req.Config != nil {
-					req.Config.SystemInstruction = nil
-					req.Config.Tools = nil
+				if req.Config == nil {
+					req.Config = &genai.GenerateContentConfig{}
+				}
+				req.Config.SystemInstruction = nil
+				req.Config.Tools = nil
+				if mode == ModeRestricted {
+					restrict(req.Config)
 				}
 				return nil, nil
 			},
@@ -110,7 +115,7 @@ func NewVertexEvaluators(ctx context.Context, cfg LiveConfig) ([]Evaluator, erro
 		if err != nil {
 			return nil, fmt.Errorf("model %s: %w", id, err)
 		}
-		ev, err := NewADKEvaluator(id, llm)
+		ev, err := NewADKEvaluator(id, llm, cfg.Mode)
 		if err != nil {
 			return nil, err
 		}
@@ -162,6 +167,7 @@ func (e *ADKEvaluator) Answer(ctx context.Context, in factory.ModelInput) (Respo
 		out.ModelVersion = ev.ModelVersion
 		if u := ev.UsageMetadata; u != nil {
 			out.InputTokens, out.OutputTokens = u.PromptTokenCount, u.CandidatesTokenCount
+			out.ThoughtTokens = u.ThoughtsTokenCount
 		}
 	}
 	if !got {

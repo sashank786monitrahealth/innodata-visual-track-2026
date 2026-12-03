@@ -15,6 +15,8 @@ type Response struct {
 	ModelVersion string
 	InputTokens  int32
 	OutputTokens int32
+	// ThoughtTokens counts internal reasoning tokens, when reported.
+	ThoughtTokens int32
 }
 
 // Evaluator answers a model-visible input. It never receives the answer key.
@@ -78,7 +80,14 @@ func NewMockSticky(b *factory.Batch) *Mock {
 type Options struct {
 	Concurrency int
 	Timeout     time.Duration // per request
+	AnswerMode  AnswerMode    // recorded in the report for live runs
+	// Progress, if set, is called after each finished request. Calls are
+	// serialised.
+	Progress func(done, total, providerErrors int)
 }
+
+// maxRaw bounds a stored reply; it is large enough to keep whole replies.
+const maxRaw = 16000
 
 // Run evaluates every evaluator on the identical batch and grades the replies.
 func Run(ctx context.Context, b *factory.Batch, evaluators []Evaluator, opt Options) *Report {
@@ -89,42 +98,79 @@ func Run(ctx context.Context, b *factory.Batch, evaluators []Evaluator, opt Opti
 		opt.Timeout = 90 * time.Second
 	}
 	records := make([][]Record, len(evaluators))
+	finished := make([][]bool, len(evaluators))
 	sem := make(chan struct{}, opt.Concurrency)
 	var wg sync.WaitGroup
-	for i, ev := range evaluators {
+	var mu sync.Mutex
+	done, failed, total := 0, 0, len(evaluators)*len(b.Cases)
+	for i := range evaluators {
 		records[i] = make([]Record, len(b.Cases))
-		for j, c := range b.Cases {
+		finished[i] = make([]bool, len(b.Cases))
+	}
+	// Cases are the outer loop so that an interrupted run has covered every
+	// model about equally.
+	for j, c := range b.Cases {
+		for i, ev := range evaluators {
+			// Acquiring before starting the goroutine keeps requests in order.
+			select {
+			case sem <- struct{}{}:
+			case <-ctx.Done():
+			}
+			if ctx.Err() != nil {
+				break
+			}
 			wg.Add(1)
 			go func() {
 				defer wg.Done()
-				sem <- struct{}{}
 				defer func() { <-sem }()
 				cctx, cancel := context.WithTimeout(ctx, opt.Timeout)
 				defer cancel()
 				start := time.Now()
 				resp, err := ev.Answer(cctx, c.Input())
+				if err != nil && ctx.Err() != nil {
+					return // the run was stopped: not a provider failure
+				}
 				choice, status := Grade(resp.Text, err, c.Expected)
 				rec := Record{
 					TaskID: c.TaskID, PairID: c.PairID, Family: c.Family, Variant: c.Variant,
-					Expected: c.Expected, Choice: choice, Status: status, Raw: truncate(resp.Text, 500),
+					Expected: c.Expected, Choice: choice, Status: status, Raw: truncate(resp.Text, maxRaw),
 					ModelVersion: resp.ModelVersion, InputTokens: resp.InputTokens, OutputTokens: resp.OutputTokens,
-					LatencyMS: time.Since(start).Milliseconds(), ImageSHA256: c.SHA256,
+					ThoughtTokens: resp.ThoughtTokens,
+					LatencyMS:     time.Since(start).Milliseconds(), ImageSHA256: c.SHA256,
 				}
 				if err != nil {
-					rec.Error = truncate(err.Error(), 500)
+					rec.Error = truncate(err.Error(), 2000)
 				}
-				records[i][j] = rec
+				records[i][j], finished[i][j] = rec, true
+				mu.Lock()
+				defer mu.Unlock()
+				done++
+				if status == ProviderError {
+					failed++
+				}
+				if opt.Progress != nil {
+					opt.Progress(done, total, failed)
+				}
 			}()
+		}
+		if ctx.Err() != nil {
+			break
 		}
 	}
 	wg.Wait()
-	rep := &Report{CreatedAt: time.Now().UTC(), Settings: b.Settings, Source: SourceLive}
+	rep := &Report{CreatedAt: time.Now().UTC(), Settings: b.Settings, Source: SourceLive, Requests: total, NotRun: total - done}
 	mocks := 0
 	for i, ev := range evaluators {
 		if ev.IsMock() {
 			mocks++
 		}
-		rep.Models = append(rep.Models, summarize(ev.Name(), ev.IsMock(), records[i]))
+		var kept []Record
+		for j, r := range records[i] {
+			if finished[i][j] {
+				kept = append(kept, r)
+			}
+		}
+		rep.Models = append(rep.Models, summarize(ev.Name(), ev.IsMock(), kept))
 	}
 	if mocks > 0 {
 		rep.Source = SourceMock
@@ -132,7 +178,13 @@ func Run(ctx context.Context, b *factory.Batch, evaluators []Evaluator, opt Opti
 			rep.Source = SourceMixed
 		}
 	}
+	if rep.Source != SourceMock {
+		rep.AnswerMode = opt.AnswerMode.orFree()
+	}
 	rep.Notice = rep.Source.Notice()
+	if rep.NotRun > 0 {
+		rep.Notice = fmt.Sprintf("INCOMPLETE RUN: stopped with %d of %d requests finished. %s", done, total, rep.Notice)
+	}
 	return rep
 }
 

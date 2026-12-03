@@ -15,13 +15,31 @@ Run on 3 December 2026, Linux amd64, Go 1.26.10, Docker 29.9.3. Raw output is in
 | Browser (Chromium), mock run and generate | images load, no console errors, no sideways scroll at 390 px |
 | Live mode with a project but no credentials | exits with a "default credentials" error |
 | Harbor 0.25.0 export, seed 42 (6 tasks) | `nop` reward 0 and `oracle` reward 1 on all 6 |
-| Mutation checks (`docs/logs/mutations.txt`) | 8 of 8 deliberate defects detected |
-| **Live Vertex AI calls** | **not run** |
-| **Cloud Run deployment** | **not run** |
+| Mutation checks (`make mutation`, `docs/logs/mutations.txt`) | 10 of 10 deliberate defects detected |
+| Restricted mode request, against a local fake endpoint | same image and question as free mode; adds only the A–D enum constraint |
+| Stopped run (unit test) | finished results kept, labelled incomplete, no false provider errors |
+| Container CLI as a non-root user with a mounted `out/` | 5-pair mock run writes results |
+| Live Vertex AI runs by the team (`docs/results/`), free-form, made with the build before restricted mode | 720 requests, no provider errors; see `FINDINGS.md` |
+| Live Vertex AI runs by the team, restricted mode (`docs/results/*_restricted_summary.md`) | 12-request smoke test, then 720 requests; no provider errors, no invalid replies |
+| Cloud Run deployment by the team | `/health` ok and `/api/config` shows live configured |
+
+Harbor export and the narrow-screen check were run on the earlier build and not
+repeated.
 
 The container was built here from a temporary copy of the Dockerfile that added this
 environment's network proxy certificate, with the Go image taken from
 `mirror.gcr.io`. The shipped Dockerfile has no proxy settings.
+
+## Manual fixes and operational issues
+
+- First Cloud Run deploy failed with `iam.serviceaccounts.actAs` denied for a
+  dedicated runtime service account; the deploying account needs
+  `roles/iam.serviceAccountUser` on it.
+- In the live runs the command line showed no progress and saved only at the end.
+  Progress output and saving on interrupt were added afterwards.
+- Saved replies in the live runs were cut at 500 characters; the limit is now
+  16,000.
+- No generated task or answer key was edited by hand.
 
 ## Failures found and fixed during the build
 

@@ -85,11 +85,12 @@ func TestRequestErrors(t *testing.T) {
 	gin.SetMode(gin.TestMode)
 	h := New(eval.LiveConfig{}).Router()
 	for body, want := range map[string]int{
-		`{"mode":"live"}`:              503,
-		`{"mode":"other"}`:             400,
-		`{"mode":"mock","pairs":50}`:   400,
-		`{"mode":"mock","family":"x"}`: 400,
-		`not json`:                     400,
+		`{"mode":"live"}`:                   503,
+		`{"mode":"mock","answer_mode":"x"}`: 400,
+		`{"mode":"other"}`:                  400,
+		`{"mode":"mock","pairs":50}`:        400,
+		`{"mode":"mock","family":"x"}`:      400,
+		`not json`:                          400,
 	} {
 		if w := do(h, "POST", "/api/runs", body); w.Code != want {
 			t.Errorf("%s: got %d want %d (%s)", body, w.Code, want, w.Body)
@@ -111,12 +112,17 @@ func (f fixed) Answer(context.Context, factory.ModelInput) (eval.Response, error
 func TestLiveRouteComparesTwoModels(t *testing.T) {
 	gin.SetMode(gin.TestMode)
 	s := New(eval.LiveConfig{Project: "p", Location: "global", Models: []string{"m1", "m2"}})
-	s.NewLive = func(context.Context, eval.LiveConfig) ([]eval.Evaluator, error) {
+	var asked eval.AnswerMode
+	s.NewLive = func(_ context.Context, cfg eval.LiveConfig) ([]eval.Evaluator, error) {
+		asked = cfg.Mode
 		return []eval.Evaluator{fixed{"m1"}, fixed{"m2"}}, nil
 	}
 	run := decode[struct {
 		Report eval.Report `json:"report"`
-	}](t, do(s.Router(), "POST", "/api/runs", `{"seed":1,"mode":"live"}`))
+	}](t, do(s.Router(), "POST", "/api/runs", `{"seed":1,"mode":"live","answer_mode":"restricted"}`))
+	if asked != eval.ModeRestricted || run.Report.AnswerMode != eval.ModeRestricted {
+		t.Fatalf("answer mode not passed through: %q %q", asked, run.Report.AnswerMode)
+	}
 	if run.Report.Source != eval.SourceLive || len(run.Report.Models) != 2 || run.Report.Models[0].Pairs.Total != 3 || run.Report.Models[0].Pairs.Passed != 0 {
 		t.Fatalf("unexpected report %+v", run.Report)
 	}

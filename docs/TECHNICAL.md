@@ -1,5 +1,36 @@
 # Technical explanation
 
+## Practical impact
+
+Tools that read ambulatory reports for people (summarisers, report assistants,
+automated checks) have to connect separate parts of a page: a marker on a
+timeline, the strip carrying that timestamp, a trend plot. If a model links the
+wrong strip to an event, everything it says afterwards describes the wrong moment.
+This benchmark measures that linking step with answers computed in advance, on
+synthetic pages that can be shared and regenerated without patient data. It is a
+screening test for a capability, not evidence that any model is fit for clinical
+use.
+
+## Core assumptions
+
+- Linking page elements is a necessary skill for report reading, and can be tested
+  without asking for clinical interpretation.
+- A pair of images that differ only in the decisive detail, and need different
+  answers, separates reading the page from guessing or repeating a letter.
+- A reply that is not a lone letter is a failure of the requested format. It is
+  reported as invalid, separately from a wrong answer.
+- Typed scene data is the ground truth. No model takes part in creating or grading
+  answers.
+
+## Model choice
+
+The defaults are two tiers of the same family on Vertex AI: `gemini-3.8-flash` and
+the lighter `gemini-3.5-flash-lite`. The practical question is whether the cheaper,
+faster tier is good enough for this task. Both accept an image and text through the
+same API and credentials, so the request is identical and only the model ID
+differs. Any other two multimodal models available in the project can be set with
+`MODEL_A` and `MODEL_B`.
+
 ## Pipeline
 
 ```
@@ -73,18 +104,37 @@ For each model, `gemini.NewModel` creates a Vertex AI model using Application
 Default Credentials, wrapped in an `llmagent` with no instruction, no tools and no
 history. Each case runs in a fresh in-memory session through `runner.Runner`, with
 one user message: inline PNG bytes plus the question. ADK normally adds an identity
-system instruction to a root agent; a `BeforeModelCallback` removes it. The request
+system instruction to a root agent; a `BeforeModelCallback` removes it. In free mode the request
 that reaches the wire contains the image, the question, an empty generation config
 and ADK's `adk_agent_name: visual_eval` label. `TestVertexWireFormat` asserts this
 against a local fake endpoint. Model default settings (temperature, thinking) are
 used. Failed HTTP calls are retried by the SDK (up to 4 attempts).
+
+## Answer modes and run control
+
+| Mode | Wire difference | What it measures |
+|---|---|---|
+| `free` (default) | empty generation config | format compliance and correctness together |
+| `restricted` | `responseMimeType: text/x.enum`, `responseSchema` enum A–D | which letter the model picks when the format is enforced |
+
+Contents (image and question) are byte-identical between modes, which
+`TestRestrictedModeChangesOnlyTheOutputConstraint` asserts. The same strict parser
+grades both. Reports record the mode, and restricted result files carry
+`_restricted` in their names, so the two are never merged by accident. Restricted
+mode also removes the chance to write out reasoning in the reply, so a difference
+between modes is not only a format effect.
+
+The CLI prints progress. Ctrl+C (or SIGTERM) stops a run and saves finished
+requests to files marked `_incomplete`; requests cut off by the stop are listed as
+not run, not as provider errors, and pair figures count only complete pairs.
+Replies are stored up to 16,000 characters.
 
 ## Grading
 
 Accepted: `A`, `A.`, `(A)`, `**A**` (and the same for B–D), ignoring surrounding
 whitespace. Everything else, including lowercase letters and sentences, is
 **invalid**. Transport errors, quota errors and blocked or empty responses are
-**provider errors**. Case accuracy = correct / all cases; paired accuracy = pairs
+**provider errors**. Case accuracy = correct / all finished cases; paired accuracy = pairs
 with both correct / all pairs. Invalid and errored cases stay in the denominators
 and are counted separately.
 

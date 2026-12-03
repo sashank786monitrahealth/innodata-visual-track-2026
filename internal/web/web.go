@@ -102,6 +102,7 @@ type settingsRequest struct {
 	Family     scene.Family     `json:"family"` // empty means all families
 	Difficulty scene.Difficulty `json:"difficulty"`
 	Mode       string           `json:"mode"`
+	AnswerMode string           `json:"answer_mode"` // live only: free (default) or restricted
 }
 
 func (r settingsRequest) settings() (factory.Settings, error) {
@@ -272,6 +273,11 @@ func (s *Server) postRun(c *gin.Context) {
 		fail(c, 400, fmt.Errorf(`mode must be "mock" or "live"`))
 		return
 	}
+	am, err := eval.ParseAnswerMode(req.AnswerMode)
+	if err != nil {
+		fail(c, 400, err)
+		return
+	}
 	b, err := s.batch(set)
 	if err != nil {
 		fail(c, 500, err)
@@ -294,12 +300,14 @@ func (s *Server) postRun(c *gin.Context) {
 			fail(c, 429, fmt.Errorf("another live run is in progress"))
 			return
 		}
-		if evaluators, err = s.NewLive(ctx, s.Live); err != nil {
+		cfg := s.Live
+		cfg.Mode = am
+		if evaluators, err = s.NewLive(ctx, cfg); err != nil {
 			fail(c, 502, fmt.Errorf("could not initialise Vertex AI: %w", err))
 			return
 		}
 	}
-	rep := eval.Run(ctx, b, evaluators, eval.Options{Concurrency: 4})
+	rep := eval.Run(ctx, b, evaluators, eval.Options{Concurrency: 4, AnswerMode: am})
 	id := s.store(rep)
 	c.JSON(200, gin.H{"run_id": id, "report": rep, "pairs": views(b),
 		"download_json": "/api/runs/" + id + "?download=json", "download_markdown": "/api/runs/" + id + "?download=md"})
@@ -329,7 +337,7 @@ func (s *Server) getRun(c *gin.Context) {
 		fail(c, 404, fmt.Errorf("run not found (runs are held in memory and lost on restart)"))
 		return
 	}
-	name := fmt.Sprintf("%s-%s", id, rep.Source)
+	name := fmt.Sprintf("%s-%s", id, rep.FileTag())
 	switch c.Query("download") {
 	case "md":
 		c.Header("Content-Disposition", `attachment; filename="`+name+`.md"`)

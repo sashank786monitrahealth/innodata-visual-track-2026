@@ -32,20 +32,21 @@ func (s Source) Notice() string {
 
 // Record is one graded response.
 type Record struct {
-	TaskID       string       `json:"task_id"`
-	PairID       string       `json:"pair_id"`
-	Family       scene.Family `json:"family"`
-	Variant      int          `json:"variant"`
-	Expected     string       `json:"expected"`
-	Choice       string       `json:"choice"`
-	Status       Status       `json:"status"`
-	Raw          string       `json:"raw_response"`
-	Error        string       `json:"error,omitempty"`
-	ModelVersion string       `json:"model_version,omitempty"`
-	InputTokens  int32        `json:"input_tokens,omitempty"`
-	OutputTokens int32        `json:"output_tokens,omitempty"`
-	LatencyMS    int64        `json:"latency_ms"`
-	ImageSHA256  string       `json:"image_sha256"`
+	TaskID        string       `json:"task_id"`
+	PairID        string       `json:"pair_id"`
+	Family        scene.Family `json:"family"`
+	Variant       int          `json:"variant"`
+	Expected      string       `json:"expected"`
+	Choice        string       `json:"choice"`
+	Status        Status       `json:"status"`
+	Raw           string       `json:"raw_response"`
+	Error         string       `json:"error,omitempty"`
+	ModelVersion  string       `json:"model_version,omitempty"`
+	InputTokens   int32        `json:"input_tokens,omitempty"`
+	OutputTokens  int32        `json:"output_tokens,omitempty"`
+	ThoughtTokens int32        `json:"thought_tokens,omitempty"`
+	LatencyMS     int64        `json:"latency_ms"`
+	ImageSHA256   string       `json:"image_sha256"`
 }
 
 // Tally counts outcomes. Accuracy is Correct/Total: invalid replies and
@@ -117,14 +118,19 @@ type ModelSummary struct {
 
 // Report is a complete run.
 type Report struct {
-	CreatedAt time.Time        `json:"created_at"`
-	Source    Source           `json:"source"`
-	Notice    string           `json:"notice"`
-	Settings  factory.Settings `json:"settings"`
-	Models    []ModelSummary   `json:"models"`
+	CreatedAt time.Time `json:"created_at"`
+	Source    Source    `json:"source"`
+	Notice    string    `json:"notice"`
+	// AnswerMode is set for live runs only.
+	AnswerMode AnswerMode       `json:"answer_mode,omitempty"`
+	Requests   int              `json:"requests"`
+	NotRun     int              `json:"not_run"`
+	Settings   factory.Settings `json:"settings"`
+	Models     []ModelSummary   `json:"models"`
 }
 
-// summarize expects records with pairs adjacent, as factory batches are.
+// summarize aggregates finished records. Case figures cover every record; pair
+// figures cover only pairs whose two images both finished.
 func summarize(name string, mock bool, records []Record) ModelSummary {
 	m := ModelSummary{Model: name, Mock: mock, Records: records}
 	fam := map[scene.Family]*FamilySummary{}
@@ -146,8 +152,11 @@ func summarize(name string, mock bool, records []Record) ModelSummary {
 	}
 	for _, id := range order {
 		p := pairs[id]
+		if len(p) != 2 {
+			continue // interrupted run
+		}
 		res := PairResult{PairID: id, Family: p[0].Family}
-		passed := len(p) == 2
+		passed := true
 		errored := false
 		for i, r := range p {
 			passed = passed && r.Status == Correct
@@ -188,6 +197,10 @@ func (r *Report) Markdown() string {
 	}
 	fmt.Fprintf(&b, "- Created: %s\n- Seed %d, %d pair(s) per family, difficulty %s, families %s\n\n",
 		r.CreatedAt.Format(time.RFC3339), r.Settings.Seed, r.Settings.PairsPerFamily, r.Settings.Difficulty, strings.Join(fams, ", "))
+	if r.AnswerMode != "" {
+		fmt.Fprintf(&b, "- Answer mode: **%s**%s\n\n", r.AnswerMode, map[AnswerMode]string{
+			ModeFree: " (unconstrained reply)", ModeRestricted: " (reply constrained to A-D by structured output)"}[r.AnswerMode])
+	}
 	b.WriteString("| Model | Scope | Case accuracy | Paired accuracy | Wrong | Invalid | Provider errors | Failed pairs repeating a choice |\n|---|---|---|---|---|---|---|---|\n")
 	row := func(name, scope string, c Tally, p PairTally) {
 		fmt.Fprintf(&b, "| %s | %s | %s | %s | %d | %d | %d | %d |\n", name, scope,
@@ -218,6 +231,18 @@ func (r *Report) Markdown() string {
 		b.WriteString("None.\n")
 	}
 	return b.String()
+}
+
+// FileTag names result files so that different kinds of run never collide.
+func (r *Report) FileTag() string {
+	tag := string(r.Source)
+	if r.AnswerMode == ModeRestricted {
+		tag += "_restricted"
+	}
+	if r.NotRun > 0 {
+		tag += "_incomplete"
+	}
+	return tag
 }
 
 // HasProviderErrors reports whether any request failed at the provider.
