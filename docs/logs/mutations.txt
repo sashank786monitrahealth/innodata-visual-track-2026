@@ -1,0 +1,8 @@
+DETECTED  window may hold several events
+DETECTED  several rising events accepted
+DETECTED  solver picks first strip
+DETECTED  parser accepts sentences
+DETECTED  provider error counted as invalid
+DETECTED  pair passes on one image
+DETECTED  ADK identity instruction left in request
+DETECTED  shade drawn in wrong place

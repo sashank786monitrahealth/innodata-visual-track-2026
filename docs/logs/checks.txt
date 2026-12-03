@@ -1,0 +1,88 @@
+$ gofmt -l .
+$ go vet ./...
+ok
+$ go test -count=1 -v ./...
+?   	upbeat-visual-task-factory/cmd/factory	[no test files]
+?   	upbeat-visual-task-factory/cmd/server	[no test files]
+=== RUN   TestParseAnswer
+--- PASS: TestParseAnswer (0.00s)
+=== RUN   TestGrade
+--- PASS: TestGrade (0.00s)
+=== RUN   TestMocksAndDenominators
+--- PASS: TestMocksAndDenominators (0.75s)
+=== RUN   TestADKRequestHoldsOnlyImageAndQuestion
+--- PASS: TestADKRequestHoldsOnlyImageAndQuestion (0.36s)
+=== RUN   TestVertexWireFormat
+    eval_test.go:203: wire body without image: {"contents":[{"parts":[{"inlineData":{"data":"","mimeType":"image/png"}},{"text":"Which ECG strip corresponds to the event inside the shaded window? Reply with A, B, C, or D."}],"role":"user"}],"generationConfig":{},"labels":{"adk_agent_name":"visual_eval"}}
+--- PASS: TestVertexWireFormat (0.38s)
+PASS
+ok  	upbeat-visual-task-factory/internal/eval	1.514s
+=== RUN   TestBatchReproducibleAndPaired
+--- PASS: TestBatchReproducibleAndPaired (1.54s)
+=== RUN   TestPublicFilesCarryNoAnswers
+--- PASS: TestPublicFilesCarryNoAnswers (0.38s)
+=== RUN   TestSettingsValidation
+--- PASS: TestSettingsValidation (0.00s)
+PASS
+ok  	upbeat-visual-task-factory/internal/factory	1.927s
+?   	upbeat-visual-task-factory/internal/harbor	[no test files]
+=== RUN   TestNoClippedOrOverlappingText
+--- PASS: TestNoClippedOrOverlappingText (11.03s)
+=== RUN   TestRenderIsDeterministic
+--- PASS: TestRenderIsDeterministic (0.11s)
+=== RUN   TestPixelsAgreeWithAnswer
+--- PASS: TestPixelsAgreeWithAnswer (9.58s)
+PASS
+ok  	upbeat-visual-task-factory/internal/render	20.719s
+=== RUN   TestReproducibleFromSeed
+--- PASS: TestReproducibleFromSeed (0.00s)
+=== RUN   TestManySeedsHaveOneAnswerAndPairInvariants
+--- PASS: TestManySeedsHaveOneAnswerAndPairInvariants (0.09s)
+=== RUN   TestAmbiguousScenesAreRejected
+=== RUN   TestAmbiguousScenesAreRejected/window_holds_no_event
+=== RUN   TestAmbiguousScenesAreRejected/event_on_window_edge
+=== RUN   TestAmbiguousScenesAreRejected/tied_events
+=== RUN   TestAmbiguousScenesAreRejected/no_rising_event
+=== RUN   TestAmbiguousScenesAreRejected/two_rising_events
+=== RUN   TestAmbiguousScenesAreRejected/rise_too_close_to_threshold
+=== RUN   TestAmbiguousScenesAreRejected/window_holds_every_event
+=== RUN   TestAmbiguousScenesAreRejected/two_strips_show_one_event
+=== RUN   TestAmbiguousScenesAreRejected/date_not_crossed_with_time
+--- PASS: TestAmbiguousScenesAreRejected (0.00s)
+    --- PASS: TestAmbiguousScenesAreRejected/window_holds_no_event (0.00s)
+    --- PASS: TestAmbiguousScenesAreRejected/event_on_window_edge (0.00s)
+    --- PASS: TestAmbiguousScenesAreRejected/tied_events (0.00s)
+    --- PASS: TestAmbiguousScenesAreRejected/no_rising_event (0.00s)
+    --- PASS: TestAmbiguousScenesAreRejected/two_rising_events (0.00s)
+    --- PASS: TestAmbiguousScenesAreRejected/rise_too_close_to_threshold (0.00s)
+    --- PASS: TestAmbiguousScenesAreRejected/window_holds_every_event (0.00s)
+    --- PASS: TestAmbiguousScenesAreRejected/two_strips_show_one_event (0.00s)
+    --- PASS: TestAmbiguousScenesAreRejected/date_not_crossed_with_time (0.00s)
+PASS
+ok  	upbeat-visual-task-factory/internal/scene	0.091s
+=== RUN   TestMockRequestFlow
+[GIN] 2026/12/03 - 16:21:36 | 200 |   1.68ms |       192.0.2.1 | GET      "/"
+[GIN] 2026/12/03 - 16:21:36 | 200 | 26.968µs |       192.0.2.1 | GET      "/app.js"
+[GIN] 2026/12/03 - 16:21:36 | 200 |  6.043µs |       192.0.2.1 | GET      "/style.css"
+[GIN] 2026/12/03 - 16:21:36 | 200 |  7.119µs |       192.0.2.1 | GET      "/api/config"
+[GIN] 2026/12/03 - 16:21:36 | 200 | 133.03ms |       192.0.2.1 | POST     "/api/cases"
+[GIN] 2026/12/03 - 16:21:36 | 200 | 46.846µs |       192.0.2.1 | GET      "/api/images/t-c6bf80067010.png?seed=42&pairs=1&family=window_strip&difficulty=standard"
+[GIN] 2026/12/03 - 16:21:36 | 200 | 136.74µs |       192.0.2.1 | GET      "/api/images/t-7a4fca967d81.png?seed=42&pairs=1&family=window_strip&difficulty=standard"
+[GIN] 2026/12/03 - 16:21:36 | 200 |   6.15ms |       192.0.2.1 | GET      "/api/cases/download?seed=42&pairs=1&difficulty=standard&family=window_strip"
+[GIN] 2026/12/03 - 16:21:36 | 200 | 511.048µs |       192.0.2.1 | POST     "/api/runs"
+[GIN] 2026/12/03 - 16:21:36 | 200 | 90.962µs |       192.0.2.1 | GET      "/api/runs/run-f7621a4f5db68e25?download=json"
+[GIN] 2026/12/03 - 16:21:36 | 200 | 33.812µs |       192.0.2.1 | GET      "/api/runs/run-f7621a4f5db68e25?download=md"
+--- PASS: TestMockRequestFlow (0.18s)
+=== RUN   TestRequestErrors
+[GIN] 2026/12/03 - 16:21:36 | 400 | 25.541µs |       192.0.2.1 | POST     "/api/runs"
+[GIN] 2026/12/03 - 16:21:36 | 503 | 445.33ms |       192.0.2.1 | POST     "/api/runs"
+[GIN] 2026/12/03 - 16:21:36 | 400 | 48.495µs |       192.0.2.1 | POST     "/api/runs"
+[GIN] 2026/12/03 - 16:21:36 | 400 |  13.02µs |       192.0.2.1 | POST     "/api/runs"
+[GIN] 2026/12/03 - 16:21:36 | 400 | 10.838µs |       192.0.2.1 | POST     "/api/runs"
+[GIN] 2026/12/03 - 16:21:36 | 404 |  4.805µs |       192.0.2.1 | GET      "/api/runs/none"
+--- PASS: TestRequestErrors (0.45s)
+=== RUN   TestLiveRouteComparesTwoModels
+[GIN] 2026/12/03 - 16:21:37 | 200 | 637.28ms |       192.0.2.1 | POST     "/api/runs"
+--- PASS: TestLiveRouteComparesTwoModels (0.64s)
+PASS
+ok  	upbeat-visual-task-factory/internal/web	1.275s

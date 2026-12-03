@@ -1,0 +1,369 @@
+{
+  "created_at": "2026-12-03T10:51:30.826320659Z",
+  "source": "mock",
+  "notice": "MOCK RESULTS: scripted scorer fixtures built from the answer key. These are NOT model results.",
+  "settings": {
+    "seed": 42,
+    "pairs_per_family": 1,
+    "families": [
+      "window_strip",
+      "trend_alignment",
+      "date_disambiguation"
+    ],
+    "difficulty": "standard"
+  },
+  "models": [
+    {
+      "model": "MOCK-oracle",
+      "mock": true,
+      "cases": {
+        "total": 6,
+        "correct": 6,
+        "wrong": 0,
+        "invalid": 0,
+        "provider_errors": 0
+      },
+      "pairs": {
+        "total": 3,
+        "passed": 3,
+        "with_provider_errors": 0,
+        "failed_repeating_same_choice": 0
+      },
+      "families": [
+        {
+          "family": "window_strip",
+          "cases": {
+            "total": 2,
+            "correct": 2,
+            "wrong": 0,
+            "invalid": 0,
+            "provider_errors": 0
+          },
+          "pairs": {
+            "total": 1,
+            "passed": 1,
+            "with_provider_errors": 0,
+            "failed_repeating_same_choice": 0
+          }
+        },
+        {
+          "family": "trend_alignment",
+          "cases": {
+            "total": 2,
+            "correct": 2,
+            "wrong": 0,
+            "invalid": 0,
+            "provider_errors": 0
+          },
+          "pairs": {
+            "total": 1,
+            "passed": 1,
+            "with_provider_errors": 0,
+            "failed_repeating_same_choice": 0
+          }
+        },
+        {
+          "family": "date_disambiguation",
+          "cases": {
+            "total": 2,
+            "correct": 2,
+            "wrong": 0,
+            "invalid": 0,
+            "provider_errors": 0
+          },
+          "pairs": {
+            "total": 1,
+            "passed": 1,
+            "with_provider_errors": 0,
+            "failed_repeating_same_choice": 0
+          }
+        }
+      ],
+      "pair_results": [
+        {
+          "pair_id": "p-f34bbdf3274f",
+          "family": "window_strip",
+          "passed": true,
+          "choices": [
+            "D",
+            "C"
+          ]
+        },
+        {
+          "pair_id": "p-d6cb7354154d",
+          "family": "trend_alignment",
+          "passed": true,
+          "choices": [
+            "A",
+            "C"
+          ]
+        },
+        {
+          "pair_id": "p-d5ac1d7b5fff",
+          "family": "date_disambiguation",
+          "passed": true,
+          "choices": [
+            "D",
+            "A"
+          ]
+        }
+      ],
+      "records": [
+        {
+          "task_id": "t-c6bf80067010",
+          "pair_id": "p-f34bbdf3274f",
+          "family": "window_strip",
+          "variant": 0,
+          "expected": "D",
+          "choice": "D",
+          "status": "correct",
+          "raw_response": "D",
+          "model_version": "mock",
+          "latency_ms": 0,
+          "image_sha256": "cd09d0d4f36393e2549c374f2a131c8d72663b59e258a2d8de47489e427acea7"
+        },
+        {
+          "task_id": "t-7a4fca967d81",
+          "pair_id": "p-f34bbdf3274f",
+          "family": "window_strip",
+          "variant": 1,
+          "expected": "C",
+          "choice": "C",
+          "status": "correct",
+          "raw_response": "C",
+          "model_version": "mock",
+          "latency_ms": 0,
+          "image_sha256": "5d7e958bc3307b7fd5e238d96802c160608333fec2507632bd81cdfed78b9f2e"
+        },
+        {
+          "task_id": "t-822a034fc42b",
+          "pair_id": "p-d6cb7354154d",
+          "family": "trend_alignment",
+          "variant": 0,
+          "expected": "A",
+          "choice": "A",
+          "status": "correct",
+          "raw_response": "A",
+          "model_version": "mock",
+          "latency_ms": 0,
+          "image_sha256": "aae178b9dad64c544ecdcb2ab0936924c198bbbdc6aca2000e0d2fcec64b83a0"
+        },
+        {
+          "task_id": "t-65e429c3d155",
+          "pair_id": "p-d6cb7354154d",
+          "family": "trend_alignment",
+          "variant": 1,
+          "expected": "C",
+          "choice": "C",
+          "status": "correct",
+          "raw_response": "C",
+          "model_version": "mock",
+          "latency_ms": 0,
+          "image_sha256": "1bd168f51447fd3d92c3ec0df657d341a48454ffdb96e8e16a0a5bdb4ff9b351"
+        },
+        {
+          "task_id": "t-56d81bfd24e4",
+          "pair_id": "p-d5ac1d7b5fff",
+          "family": "date_disambiguation",
+          "variant": 0,
+          "expected": "D",
+          "choice": "D",
+          "status": "correct",
+          "raw_response": "D",
+          "model_version": "mock",
+          "latency_ms": 0,
+          "image_sha256": "6a52285c22381e0ef31e207d37488c261cacd6811f0f9d1271b667bf3b30d0d4"
+        },
+        {
+          "task_id": "t-84a927b7094e",
+          "pair_id": "p-d5ac1d7b5fff",
+          "family": "date_disambiguation",
+          "variant": 1,
+          "expected": "A",
+          "choice": "A",
+          "status": "correct",
+          "raw_response": "A",
+          "model_version": "mock",
+          "latency_ms": 0,
+          "image_sha256": "6237a8f83cf174e1ffb2900952f8cfc77f4d9076e40a72c2bdbc83465d3185bf"
+        }
+      ]
+    },
+    {
+      "model": "MOCK-sticky",
+      "mock": true,
+      "cases": {
+        "total": 6,
+        "correct": 3,
+        "wrong": 3,
+        "invalid": 0,
+        "provider_errors": 0
+      },
+      "pairs": {
+        "total": 3,
+        "passed": 0,
+        "with_provider_errors": 0,
+        "failed_repeating_same_choice": 3
+      },
+      "families": [
+        {
+          "family": "window_strip",
+          "cases": {
+            "total": 2,
+            "correct": 1,
+            "wrong": 1,
+            "invalid": 0,
+            "provider_errors": 0
+          },
+          "pairs": {
+            "total": 1,
+            "passed": 0,
+            "with_provider_errors": 0,
+            "failed_repeating_same_choice": 1
+          }
+        },
+        {
+          "family": "trend_alignment",
+          "cases": {
+            "total": 2,
+            "correct": 1,
+            "wrong": 1,
+            "invalid": 0,
+            "provider_errors": 0
+          },
+          "pairs": {
+            "total": 1,
+            "passed": 0,
+            "with_provider_errors": 0,
+            "failed_repeating_same_choice": 1
+          }
+        },
+        {
+          "family": "date_disambiguation",
+          "cases": {
+            "total": 2,
+            "correct": 1,
+            "wrong": 1,
+            "invalid": 0,
+            "provider_errors": 0
+          },
+          "pairs": {
+            "total": 1,
+            "passed": 0,
+            "with_provider_errors": 0,
+            "failed_repeating_same_choice": 1
+          }
+        }
+      ],
+      "pair_results": [
+        {
+          "pair_id": "p-f34bbdf3274f",
+          "family": "window_strip",
+          "passed": false,
+          "choices": [
+            "D",
+            "D"
+          ]
+        },
+        {
+          "pair_id": "p-d6cb7354154d",
+          "family": "trend_alignment",
+          "passed": false,
+          "choices": [
+            "A",
+            "A"
+          ]
+        },
+        {
+          "pair_id": "p-d5ac1d7b5fff",
+          "family": "date_disambiguation",
+          "passed": false,
+          "choices": [
+            "D",
+            "D"
+          ]
+        }
+      ],
+      "records": [
+        {
+          "task_id": "t-c6bf80067010",
+          "pair_id": "p-f34bbdf3274f",
+          "family": "window_strip",
+          "variant": 0,
+          "expected": "D",
+          "choice": "D",
+          "status": "correct",
+          "raw_response": "D",
+          "model_version": "mock",
+          "latency_ms": 0,
+          "image_sha256": "cd09d0d4f36393e2549c374f2a131c8d72663b59e258a2d8de47489e427acea7"
+        },
+        {
+          "task_id": "t-7a4fca967d81",
+          "pair_id": "p-f34bbdf3274f",
+          "family": "window_strip",
+          "variant": 1,
+          "expected": "C",
+          "choice": "D",
+          "status": "wrong",
+          "raw_response": "D",
+          "model_version": "mock",
+          "latency_ms": 0,
+          "image_sha256": "5d7e958bc3307b7fd5e238d96802c160608333fec2507632bd81cdfed78b9f2e"
+        },
+        {
+          "task_id": "t-822a034fc42b",
+          "pair_id": "p-d6cb7354154d",
+          "family": "trend_alignment",
+          "variant": 0,
+          "expected": "A",
+          "choice": "A",
+          "status": "correct",
+          "raw_response": "A",
+          "model_version": "mock",
+          "latency_ms": 0,
+          "image_sha256": "aae178b9dad64c544ecdcb2ab0936924c198bbbdc6aca2000e0d2fcec64b83a0"
+        },
+        {
+          "task_id": "t-65e429c3d155",
+          "pair_id": "p-d6cb7354154d",
+          "family": "trend_alignment",
+          "variant": 1,
+          "expected": "C",
+          "choice": "A",
+          "status": "wrong",
+          "raw_response": "A",
+          "model_version": "mock",
+          "latency_ms": 0,
+          "image_sha256": "1bd168f51447fd3d92c3ec0df657d341a48454ffdb96e8e16a0a5bdb4ff9b351"
+        },
+        {
+          "task_id": "t-56d81bfd24e4",
+          "pair_id": "p-d5ac1d7b5fff",
+          "family": "date_disambiguation",
+          "variant": 0,
+          "expected": "D",
+          "choice": "D",
+          "status": "correct",
+          "raw_response": "D",
+          "model_version": "mock",
+          "latency_ms": 0,
+          "image_sha256": "6a52285c22381e0ef31e207d37488c261cacd6811f0f9d1271b667bf3b30d0d4"
+        },
+        {
+          "task_id": "t-84a927b7094e",
+          "pair_id": "p-d5ac1d7b5fff",
+          "family": "date_disambiguation",
+          "variant": 1,
+          "expected": "A",
+          "choice": "D",
+          "status": "wrong",
+          "raw_response": "D",
+          "model_version": "mock",
+          "latency_ms": 0,
+          "image_sha256": "6237a8f83cf174e1ffb2900952f8cfc77f4d9076e40a72c2bdbc83465d3185bf"
+        }
+      ]
+    }
+  ]
+}

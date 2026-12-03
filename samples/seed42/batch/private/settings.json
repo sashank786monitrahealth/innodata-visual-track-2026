@@ -1,0 +1,10 @@
+{
+  "seed": 42,
+  "pairs_per_family": 1,
+  "families": [
+    "window_strip",
+    "trend_alignment",
+    "date_disambiguation"
+  ],
+  "difficulty": "standard"
+}

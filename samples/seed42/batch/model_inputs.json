@@ -1,0 +1,32 @@
+[
+  {
+    "task_id": "t-56d81bfd24e4",
+    "image": "images/t-56d81bfd24e4.png",
+    "prompt": "Which ECG strip corresponds to the event inside the shaded window? Use both the date and the time. Reply with A, B, C, or D."
+  },
+  {
+    "task_id": "t-65e429c3d155",
+    "image": "images/t-65e429c3d155.png",
+    "prompt": "Which labeled event is immediately followed by a rising heart-rate trend? Compare the heart rate at the event time with the heart rate 20 minutes later; the qualifying event shows a rise of at least 15 bpm. Reply with A, B, C, or D."
+  },
+  {
+    "task_id": "t-7a4fca967d81",
+    "image": "images/t-7a4fca967d81.png",
+    "prompt": "Which ECG strip corresponds to the event inside the shaded window? Reply with A, B, C, or D."
+  },
+  {
+    "task_id": "t-822a034fc42b",
+    "image": "images/t-822a034fc42b.png",
+    "prompt": "Which labeled event is immediately followed by a rising heart-rate trend? Compare the heart rate at the event time with the heart rate 20 minutes later; the qualifying event shows a rise of at least 15 bpm. Reply with A, B, C, or D."
+  },
+  {
+    "task_id": "t-84a927b7094e",
+    "image": "images/t-84a927b7094e.png",
+    "prompt": "Which ECG strip corresponds to the event inside the shaded window? Use both the date and the time. Reply with A, B, C, or D."
+  },
+  {
+    "task_id": "t-c6bf80067010",
+    "image": "images/t-c6bf80067010.png",
+    "prompt": "Which ECG strip corresponds to the event inside the shaded window? Reply with A, B, C, or D."
+  }
+]

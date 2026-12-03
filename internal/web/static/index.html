@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>upBeat® Visual Report Benchmark</title>
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<header>
+  <h1>upBeat® Visual Report Benchmark</h1>
+  <p>Synthetic report pages. Paired images. Deterministic grading. Not a clinical tool.</p>
+</header>
+<main>
+  <form id="controls">
+    <label>Task family
+      <select name="family">
+        <option value="window_strip">Window → strip</option>
+        <option value="trend_alignment">Trend alignment</option>
+        <option value="date_disambiguation">Date disambiguation</option>
+        <option value="">All three</option>
+      </select>
+    </label>
+    <label>Seed <input name="seed" type="number" value="42" step="1" required></label>
+    <label>Pairs per family <input name="pairs" type="number" value="1" min="1" max="5" required></label>
+    <label>Difficulty <select name="difficulty"><option>standard</option><option>hard</option></select></label>
+    <div class="buttons">
+      <button type="submit" data-action="generate">Generate pair</button>
+      <button type="submit" data-action="mock">Run mock evaluation</button>
+      <button type="submit" data-action="live" id="liveBtn" disabled>Run live comparison</button>
+    </div>
+  </form>
+  <p id="liveInfo" class="muted"></p>
+  <p id="status" role="status"></p>
+  <section id="results"></section>
+  <section id="pairs"></section>
+</main>
+<script src="/app.js"></script>
+</body>
+</html>

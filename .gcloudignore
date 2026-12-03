@@ -1,0 +1,11 @@
+.git
+.env
+*.zip
+*.json.key
+out/
+bin/
+samples/
+docs/
+**/*.test
+*.pem
+*credentials*.json
